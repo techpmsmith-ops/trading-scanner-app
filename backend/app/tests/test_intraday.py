@@ -28,3 +28,12 @@ def test_no_trade_reasons():
     assert "unverified" in stand_aside(frame, "bullish")
     frame.loc[3,"open"] = 102
     assert "15-minute" in stand_aside(frame, "bullish")
+
+
+def test_minute_ignores_open_bar_and_rejects_stale():
+    from app.services.intraday import minute_check
+    idx = pd.date_range("2026-12-30 10:10", periods=3, freq="min", tz=ET)
+    frame = pd.DataFrame({"Open":[99,100,101],"Close":[100,101,95],"Volume":[10,12,9]},index=idx)
+    assert minute_check(frame,idx[-1])["minute"] == "bullish"
+    with pytest.raises(ValueError):
+        minute_check(frame,idx[-1]+STEP)

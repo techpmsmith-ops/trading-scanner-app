@@ -3,8 +3,8 @@ import { JournalForm } from "@/components/JournalForm";
 import { api, JournalEntry } from "@/lib/api";
 import { authHeaders } from "@/lib/server-auth";
 
-export default async function JournalDetail({ params }: { params: { id: string } }) {
-  const entry = await api<JournalEntry>(`/journal/${params.id}`, { headers: await authHeaders() });
+export default async function JournalDetail({ params }: { params: Promise<{ id: string }> }) {
+  const entry = await api<JournalEntry>(`/journal/${(await params).id}`, { headers: await authHeaders() });
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
