@@ -11,9 +11,9 @@ router = APIRouter(prefix="/scan", tags=["scanner"], dependencies=[Depends(get_c
 
 
 @router.post("/run", response_model=ScanRunDetail)
-def run_scan(db: Session = Depends(get_db), _admin=Depends(get_current_admin)):
+def run_scan(include_kronos: bool = False, db: Session = Depends(get_db), _admin=Depends(get_current_admin)):
     try:
-        scan_run = run_scanner(db)
+        scan_run = run_scanner(db, include_kronos=include_kronos)
     except ScannerAlreadyRunning as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return (

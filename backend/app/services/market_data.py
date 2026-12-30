@@ -124,13 +124,20 @@ def fetch_stooq_daily_bars(symbol: str, lookback_days: int = 300) -> pd.DataFram
 
 def upsert_price_bars(db: Session, ticker: Ticker, bars: pd.DataFrame) -> int:
     inserted = 0
-    for row in bars.to_dict("records"):
-        bar_date: date = pd.to_datetime(row["date"]).date()
-        existing = (
-            db.query(PriceBar)
-            .filter(PriceBar.ticker_id == ticker.id, PriceBar.date == bar_date)
-            .one_or_none()
-        )
+    # One query per ticker, not one remote database round trip per price bar.
+    records = bars.to_dict("records")
+    dates = [pd.to_datetime(row["date"]).date() for row in records]
+    if not dates:
+        return 0
+    existing_by_date = {
+        bar.date: bar
+        for bar in db.query(PriceBar).filter(
+            PriceBar.ticker_id == ticker.id,
+            PriceBar.date.in_(list(set(dates))),
+        ).all()
+    }
+    for row, bar_date in zip(records, dates):
+        existing = existing_by_date.get(bar_date)
         values = {
             "open": float(row["open"]),
             "high": float(row["high"]),
@@ -143,7 +150,9 @@ def upsert_price_bars(db: Session, ticker: Ticker, bars: pd.DataFrame) -> int:
             for key, value in values.items():
                 setattr(existing, key, value)
         else:
-            db.add(PriceBar(ticker_id=ticker.id, date=bar_date, **values))
+            new_bar = PriceBar(ticker_id=ticker.id, date=bar_date, **values)
+            db.add(new_bar)
+            existing_by_date[bar_date] = new_bar
             inserted += 1
     db.commit()
     return inserted

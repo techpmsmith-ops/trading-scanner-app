@@ -44,18 +44,29 @@ def ensure_default_universe(db: Session, symbols: list[str]) -> None:
     db.commit()
 
 
-def run_scanner(db: Session, lookback_days: int = SCAN_DEFAULT_LOOKBACK_DAYS) -> ScanRun:
+def run_scanner(db: Session, lookback_days: int = SCAN_DEFAULT_LOOKBACK_DAYS, *, include_kronos: bool = False) -> ScanRun:
     if not _scan_lock.acquire(blocking=False):
         raise ScannerAlreadyRunning("A scanner run is already in progress")
     started = perf_counter()
     try:
         ensure_research_tickers(db)
-        tickers = db.query(Ticker).filter(Ticker.active.is_(True)).order_by(Ticker.symbol.asc()).all()
+        # Crypto research is deferred; legacy backtests may have created active
+        # ticker records with the default asset_type even for these symbols.
+        tickers = (
+            db.query(Ticker)
+            .filter(
+                Ticker.active.is_(True),
+                Ticker.asset_type != "crypto",
+                ~Ticker.symbol.in_(["BTC-USD", "SOL-USD", "ETH-USD"]),
+            )
+            .order_by(Ticker.symbol.asc())
+            .all()
+        )
         scan_run = ScanRun(run_date=date.today(), status="running", universe_count=len(tickers), result_count=0)
         db.add(scan_run)
         db.commit()
         db.refresh(scan_run)
-        log_event("scan_started", scan_run_id=scan_run.id, universe_count=len(tickers))
+        log_event("scan_started", scan_run_id=scan_run.id, universe_count=len(tickers), include_kronos=include_kronos)
 
         failures: list[str] = []
         results_count = 0
@@ -74,8 +85,8 @@ def run_scanner(db: Session, lookback_days: int = SCAN_DEFAULT_LOOKBACK_DAYS) ->
                 sync_share_positions_from_scan(db, ticker.symbol, close_price)
                 setups, risk_flags = classify_setups(indicators)
                 kronos_signal = None
-                kronos_fields = {"kronos_enabled": KRONOS_ENABLED}
-                if KRONOS_ENABLED and ticker.symbol in FOCUS_GROUP_SYMBOLS and kronos_symbols_used < KRONOS_MAX_SYMBOLS_PER_RUN:
+                kronos_fields = {"kronos_enabled": bool(KRONOS_ENABLED and include_kronos)}
+                if include_kronos and KRONOS_ENABLED and ticker.symbol in FOCUS_GROUP_SYMBOLS and kronos_symbols_used < KRONOS_MAX_SYMBOLS_PER_RUN:
                     kronos_symbols_used += 1
                     kronos_signal = forecast_signal(ticker.symbol, "1d", bars)
                     kronos_fields = signal_to_scan_fields(kronos_signal)
@@ -103,8 +114,8 @@ def run_scanner(db: Session, lookback_days: int = SCAN_DEFAULT_LOOKBACK_DAYS) ->
                         **kronos_fields,
                     )
                 )
-                results_count += 1
                 db.commit()
+                results_count += 1
             except Exception as exc:
                 db.rollback()
                 failures.append(f"{ticker.symbol}: {exc}")

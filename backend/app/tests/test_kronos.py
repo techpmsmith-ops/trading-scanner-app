@@ -97,7 +97,7 @@ def test_scanner_survives_kronos_failure(monkeypatch, sample_bars):
     monkeypatch.setattr(scanner_engine, "fetch_daily_bars", lambda symbol, lookback_days=300: sample_bars)
     monkeypatch.setattr(scanner_engine, "forecast_signal", failed_signal)
     with TestClient(app) as client:
-        response = client.post("/scan/run")
+        response = client.post("/scan/run?include_kronos=true")
 
     assert response.status_code == 200
     assert response.json()["result_count"] > 0
