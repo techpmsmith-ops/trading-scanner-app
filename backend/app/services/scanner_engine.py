@@ -24,6 +24,7 @@ class ScannerAlreadyRunning(Exception):
 
 
 def ensure_default_universe(db: Session, symbols: list[str]) -> None:
+    db.query(Ticker).filter(Ticker.symbol == "RVI", Ticker.active.is_(True)).update({"active": False})
     for symbol in symbols:
         normalized = symbol.strip().upper()
         metadata = DEFAULT_TICKER_METADATA.get(normalized, {})
@@ -57,7 +58,7 @@ def run_scanner(db: Session, lookback_days: int = SCAN_DEFAULT_LOOKBACK_DAYS, *,
             .filter(
                 Ticker.active.is_(True),
                 Ticker.asset_type != "crypto",
-                ~Ticker.symbol.in_(["BTC-USD", "SOL-USD", "ETH-USD"]),
+                ~Ticker.symbol.in_(["BTC-USD", "SOL-USD", "ETH-USD", "RVI"]),
             )
             .order_by(Ticker.symbol.asc())
             .all()

@@ -49,6 +49,8 @@ def map_forecast_to_signal(forecast: KronosForecastResult, latest_close: float) 
         f"Kronos {forecast.model_name} projects a {one_week_signal} 1 Week window "
         f"({move_pct:.2f}% from latest close)."
     )
+    if forecast.timeframe == "5m":
+        summary = f"Kronos 15-minute research forecast: {forecast.predicted_direction}."
     return KronosSignal(
         kronos_bias=forecast.predicted_direction,
         kronos_confidence=forecast.confidence_score,

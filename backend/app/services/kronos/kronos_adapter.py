@@ -89,7 +89,7 @@ def build_result_from_prediction(symbol: str, timeframe: str, model_name: str, i
         volatility = round(((max(close_path) - min(close_path)) / latest_close) * 100, 2)
     direction = direction_from_path(latest_close, close_path)
     confidence = confidence_from_move(latest_close, close_path, volatility)
-    horizons = _standardized_horizons(latest_close, prediction, model_name)
+    horizons = {} if timeframe == "5m" else _standardized_horizons(latest_close, prediction, model_name)
     primary = horizons.get(DEFAULT_PRIMARY_HORIZON) or {}
     return KronosForecastResult(
         symbol=symbol,
@@ -105,7 +105,7 @@ def build_result_from_prediction(symbol: str, timeframe: str, model_name: str, i
         created_at=datetime.utcnow(),
         raw_output=_prediction_raw_output(prediction),
         standardized_horizons=horizons,
-        horizon_summary=_horizon_summary(horizons),
+        horizon_summary=_horizon_summary(horizons) if horizons else {},
     )
 
 

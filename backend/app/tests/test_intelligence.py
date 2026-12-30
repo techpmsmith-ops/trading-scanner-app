@@ -8,7 +8,8 @@ def test_intelligence_watchlist_seeds_initial_focus_group(db_session):
     rows = list_watchlist(db_session)
 
     symbols = {row.symbol for row in rows}
-    assert {"INTC", "NVDA", "AMD", "IONQ", "NVTS", "RVI", "SMCI", "RGTI", "RKLB", "MU"}.issubset(symbols)
+    assert {"INTC", "NVDA", "AMD", "IONQ", "NVTS", "SMCI", "RGTI", "RKLB", "MU"}.issubset(symbols)
+    assert "RVI" not in symbols
     assert all(row.active for row in rows)
     assert any("AI accelerators" in row.themes for row in rows if row.symbol == "NVDA")
 

@@ -19,13 +19,13 @@ YFINANCE_CACHE_DIR = os.getenv("YFINANCE_CACHE_DIR", "./.yf_cache")
 MARKET_DATA_FALLBACK_PROVIDER = os.getenv("MARKET_DATA_FALLBACK_PROVIDER", "stooq")
 PHASE2_PREDICTION_SYMBOLS = [
     item.strip().upper()
-    for item in os.getenv("PHASE2_PREDICTION_SYMBOLS", "INTC,NVDA,AMD,IONQ,NVTS,RVI,SMCI,RGTI,RKLB,MU").split(",")
-    if item.strip()
+    for item in os.getenv("PHASE2_PREDICTION_SYMBOLS", "INTC,NVDA,AMD,IONQ,NVTS,SMCI,RGTI,RKLB,MU").split(",")
+    if item.strip() and item.strip().upper() != "RVI"
 ]
 FOCUS_GROUP_SYMBOLS = [
     item.strip().upper()
     for item in os.getenv("FOCUS_GROUP_SYMBOLS", ",".join(PHASE2_PREDICTION_SYMBOLS)).split(",")
-    if item.strip()
+    if item.strip() and item.strip().upper() != "RVI"
 ]
 KRONOS_ENABLED = os.getenv("KRONOS_ENABLED", "true").lower() == "true"
 KRONOS_MODEL_NAME = os.getenv("KRONOS_MODEL_NAME", "NeoQuasar/Kronos-mini")

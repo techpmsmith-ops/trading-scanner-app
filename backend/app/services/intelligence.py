@@ -203,6 +203,9 @@ MODULES = [
 def ensure_default_intelligence_watchlist(db: Session) -> None:
     if not _watchlist_table_exists(db):
         return
+    retired = db.query(IntelligenceWatchlistSymbol).filter_by(symbol="RVI", active=True).first()
+    if retired:
+        retired.active = False
     existing = {row.symbol for row in db.query(IntelligenceWatchlistSymbol).all()}
     for symbol in FOCUS_GROUP_SYMBOLS:
         defaults = INITIAL_WATCHLIST.get(symbol, {"themes": ["advanced technology"], "thesis": "Dynamic focus-group symbol."})

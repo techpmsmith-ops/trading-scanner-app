@@ -8,7 +8,7 @@ from app.main import app
 
 
 def test_full_market_returns_before_kronos_and_focus_runs_separately(db_session, monkeypatch, sample_bars):
-    symbols = list(dict.fromkeys([*config.DEFAULT_UNIVERSE, *config.FOCUS_GROUP_SYMBOLS, 'OKLO', 'MP']))
+    symbols = list(dict.fromkeys([*config.DEFAULT_UNIVERSE, *config.FOCUS_GROUP_SYMBOLS, 'OKLO', 'APLD', 'UUUU']))
     assert len(symbols) == 31
     scanner_engine.ensure_default_universe(db_session, symbols)
     monkeypatch.setattr(scanner_engine, 'fetch_daily_bars', lambda *a, **k: sample_bars)
@@ -72,7 +72,7 @@ def test_upserts_batch_and_updates_existing_rows(db_session, sample_bars):
 
 
 def test_crypto_is_deferred_from_equity_scan(db_session, monkeypatch, sample_bars):
-    scanner_engine.ensure_default_universe(db_session, ["OKLO", "BTC-USD", "ETH-USD", "SOL-USD"])
+    scanner_engine.ensure_default_universe(db_session, ["OKLO", "RVI", "BTC-USD", "ETH-USD", "SOL-USD"])
     seen = []
     def data(symbol, **kwargs):
         seen.append(symbol)

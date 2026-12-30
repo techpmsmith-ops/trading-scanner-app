@@ -1,3 +1,4 @@
+import { Intraday } from "@/components/Intraday";
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
 import { EmptyState } from "@/components/EmptyState";
@@ -27,6 +28,7 @@ export default async function SignalsPage() {
         </div>
         <Phase2Actions />
       </div>
+      <Intraday symbols={["AMD","INTC","IONQ","MU","NVDA","NVTS","RGTI","RKLB","SMCI"]} />
 
       {!dashboard ? (
         <EmptyState title="Phase 2 data unavailable" body="Confirm the backend is deployed with the Phase 2 migration, then refresh." />
