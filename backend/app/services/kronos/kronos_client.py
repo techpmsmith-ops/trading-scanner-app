@@ -60,6 +60,9 @@ class KronosClient:
                 kronos_root = root / "external" / "Kronos"
                 if str(kronos_root) not in sys.path:
                     sys.path.insert(0, str(kronos_root))
+                import torch
+                if not torch.cuda.is_available():
+                    torch.set_num_threads(1)
                 from model import Kronos, KronosPredictor, KronosTokenizer
 
                 tokenizer = KronosTokenizer.from_pretrained(self.tokenizer_name)
@@ -89,14 +92,16 @@ class KronosClient:
             x_df = df[["open", "high", "low", "close", "volume", "amount"]]
             x_timestamp = df["timestamp"]
             y_timestamp = _future_timestamps(x_timestamp.iloc[-1], timeframe, forecast_bars)
-            prediction = self._predictor.predict(
-                x_df,
-                x_timestamp,
-                y_timestamp,
-                pred_len=forecast_bars,
-                sample_count=1,
-                verbose=False,
-            )
+            import torch
+            with torch.inference_mode():
+                prediction = self._predictor.predict(
+                    x_df,
+                    x_timestamp,
+                    y_timestamp,
+                    pred_len=forecast_bars,
+                    sample_count=1,
+                    verbose=False,
+                )
             result = build_result_from_prediction(symbol, timeframe, self.model_name, context, prediction)
             result.warnings.extend(warnings)
             return result
